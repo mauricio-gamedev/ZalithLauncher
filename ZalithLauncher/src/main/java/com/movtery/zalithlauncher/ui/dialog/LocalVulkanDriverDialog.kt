@@ -13,19 +13,21 @@ import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.ZHTools
 
 class LocalVulkanDriverDialog(
-    private val context: Context
+    private val context: Context,
+    private val onDriversChanged: () -> Unit = {}
 ) : AbstractSelectDialog(context) {
     override fun initDialog(recyclerView: RecyclerView) {
         setTitleText(R.string.setting_vulkan_icd_manage)
         setMessageText(R.string.setting_vulkan_icd_manage_desc)
         recyclerView.layoutManager = LinearLayoutManager(context)
-        recyclerView.adapter = VulkanDriverAdapter(context) {
+        recyclerView.adapter = VulkanDriverAdapter(context, onDriversChanged) {
             dismiss()
         }
     }
 
     private class VulkanDriverAdapter(
         private val context: Context,
+        private val onDriversChanged: () -> Unit,
         private val onNoDrivers: () -> Unit
     ) : RecyclerView.Adapter<VulkanDriverAdapter.ViewHolder>() {
         private val drivers = VulkanDriverManager.getDrivers(context)
@@ -72,6 +74,7 @@ class LocalVulkanDriverDialog(
                                 }
                                 drivers.removeAt(position)
                                 notifyItemRemoved(position)
+                                onDriversChanged()
                                 if (drivers.isEmpty()) onNoDrivers()
 
                                 if (wasSelected) {

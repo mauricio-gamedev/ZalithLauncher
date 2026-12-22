@@ -200,7 +200,7 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
             openVulkanDriverLauncher.launch("zip")
         }
         binding.vulkanDriverManage.setOnClickListener {
-            LocalVulkanDriverDialog(requireActivity()).show()
+            LocalVulkanDriverDialog(requireActivity()) { refreshVulkanDriverSelector() }.show()
         }
 
         val ignoreNotch = SwitchSettingsWrapper(
