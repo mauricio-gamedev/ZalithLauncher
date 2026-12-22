@@ -112,6 +112,7 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
             }.ended { driver ->
                 driver?.let { importedDriver ->
                     TaskExecutors.runInUIThread {
+                        refreshVulkanDriverSelector()
                         TipDialog.Builder(requireActivity())
                             .setTitle(R.string.generic_tip)
                             .setMessage(getString(
@@ -181,16 +182,7 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
 
         binding.driverDownload.setOnClickListener { ZHTools.openLink(context, UrlManager.URL_FCL_DRIVER_PLUGIN) }
 
-        val vulkanDrivers = VulkanDriverManager.getDrivers(context)
-        ListSettingsWrapper(
-            context,
-            AllSettings.vulkanIcd,
-            binding.vulkanDriverLayout,
-            binding.vulkanDriverTitle,
-            binding.vulkanDriverValue,
-            vulkanDrivers.map { it.label }.toTypedArray(),
-            vulkanDrivers.map { it.id }.toTypedArray()
-        )
+        refreshVulkanDriverSelector()
 
         BaseSettingsWrapper(context, binding.vulkanDriverImportLayout) {
             openVulkanDriverLauncher.launch("zip")
@@ -293,6 +285,20 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
 
         changeResolutionRatioPreview(AllSettings.resolutionRatio.getValue())
         computeVisibility()
+    }
+
+    private fun refreshVulkanDriverSelector() {
+        val context = activity ?: return
+        val vulkanDrivers = VulkanDriverManager.getDrivers(context)
+        ListSettingsWrapper(
+            context,
+            AllSettings.vulkanIcd,
+            binding.vulkanDriverLayout,
+            binding.vulkanDriverTitle,
+            binding.vulkanDriverValue,
+            vulkanDrivers.map { it.label }.toTypedArray(),
+            vulkanDrivers.map { it.id }.toTypedArray()
+        )
     }
 
     private fun changeResolutionRatioPreview(progress: Int) {
