@@ -4,13 +4,13 @@ set -euo pipefail
 APK_DIR="ZalithLauncher/build/outputs/apk/debug"
 mapfile -t APK_FILES < <(find "$APK_DIR" -type f -name '*.apk' -print)
 
-if [[ \${#APK_FILES[@]} -ne 1 ]]; then
-  printf 'Expected exactly one ARM64 debug APK in %s; found %s\n' "$APK_DIR" "\${#APK_FILES[@]}" >&2
-  printf '%s\n' "\${APK_FILES[@]}" >&2
+if [[ ${#APK_FILES[@]} -ne 1 ]]; then
+  printf 'Expected exactly one ARM64 debug APK in %s; found %s\n' "$APK_DIR" "${#APK_FILES[@]}" >&2
+  printf '%s\n' "${APK_FILES[@]}" >&2
   exit 1
 fi
 
-APK="\${APK_FILES[0]}"
+APK="${APK_FILES[0]}"
 APK_NAME="$(basename "$APK")"
 if [[ "$APK_NAME" != *-arm64-v8a.apk ]]; then
   printf 'Expected an arm64-v8a split APK, got: %s\n' "$APK_NAME" >&2
@@ -20,7 +20,7 @@ fi
 mapfile -t APK_ENTRIES < <(unzip -Z1 "$APK")
 entries_file="$(mktemp)"
 trap 'rm -f "$entries_file"' EXIT
-printf '%s\n' "\${APK_ENTRIES[@]}" > "$entries_file"
+printf '%s\n' "${APK_ENTRIES[@]}" > "$entries_file"
 
 if ! grep -Eq '^lib/arm64-v8a/.+\.so$' "$entries_file"; then
   echo "APK does not contain ARM64 native libraries." >&2
