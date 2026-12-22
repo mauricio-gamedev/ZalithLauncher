@@ -16,6 +16,7 @@ import com.movtery.zalithlauncher.databinding.SettingsFragmentVideoBinding
 import com.movtery.zalithlauncher.event.single.LauncherIgnoreNotchEvent
 import com.movtery.zalithlauncher.feature.log.Logging
 import com.movtery.zalithlauncher.plugins.driver.DriverPluginManager
+import com.movtery.zalithlauncher.plugins.vulkan.VulkanDriverManager
 import com.movtery.zalithlauncher.plugins.renderer.RendererPluginManager
 import com.movtery.zalithlauncher.renderer.Renderers
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -23,6 +24,7 @@ import com.movtery.zalithlauncher.setting.AllStaticSettings
 import com.movtery.zalithlauncher.task.Task
 import com.movtery.zalithlauncher.task.TaskExecutors
 import com.movtery.zalithlauncher.ui.dialog.LocalRendererPluginDialog
+import com.movtery.zalithlauncher.ui.dialog.LocalVulkanDriverDialog
 import com.movtery.zalithlauncher.ui.dialog.TipDialog
 import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.BaseSettingsWrapper
 import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.ListSettingsWrapper
@@ -41,6 +43,7 @@ import java.io.File
 class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragment_video, SettingCategory.VIDEO) {
     private lateinit var binding: SettingsFragmentVideoBinding
     private lateinit var openDocumentLauncher: ActivityResultLauncher<Any>
+    private lateinit var openVulkanDriverLauncher: ActivityResultLauncher<Any>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,6 +94,39 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
                     dialog.dismiss()
                 }.execute()
             }
+        }
+        initVulkanDriverImportLauncher()
+    }
+
+
+
+
+    private fun initVulkanDriverImportLauncher() {
+        openVulkanDriverLauncher = registerForActivityResult(OpenDocumentWithExtension("zip")) { uris: List<Uri>? ->
+            val uri = uris?.firstOrNull() ?: return@registerForActivityResult
+            val dialog = ZHTools.showTaskRunningDialog(requireActivity())
+            Task.runTask {
+                VulkanDriverManager.importDriver(requireActivity(), uri).getOrThrow()
+            }.beforeStart(TaskExecutors.getAndroidUI()) {
+                dialog.show()
+            }.ended { driver ->
+                driver?.let { importedDriver ->
+                    TaskExecutors.runInUIThread {
+                        TipDialog.Builder(requireActivity())
+                            .setTitle(R.string.generic_tip)
+                            .setMessage(getString(
+                                R.string.setting_vulkan_icd_import_success,
+                                importedDriver.name,
+                                importedDriver.version
+                            ))
+                            .showDialog()
+                    }
+                }
+            }.onThrowable { e ->
+                Tools.showErrorRemote(e)
+            }.finallyTask(TaskExecutors.getAndroidUI()) {
+                dialog.dismiss()
+            }.execute()
         }
     }
 
@@ -144,6 +180,28 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
         )
 
         binding.driverDownload.setOnClickListener { ZHTools.openLink(context, UrlManager.URL_FCL_DRIVER_PLUGIN) }
+
+        val vulkanDrivers = VulkanDriverManager.getDrivers(context)
+        ListSettingsWrapper(
+            context,
+            AllSettings.vulkanIcd,
+            binding.vulkanDriverLayout,
+            binding.vulkanDriverTitle,
+            binding.vulkanDriverValue,
+            vulkanDrivers.map { it.label }.toTypedArray(),
+            vulkanDrivers.map { it.id }.toTypedArray()
+        )
+
+        BaseSettingsWrapper(context, binding.vulkanDriverImportLayout) {
+            openVulkanDriverLauncher.launch("zip")
+        }
+
+        binding.vulkanDriverImport.setOnClickListener {
+            openVulkanDriverLauncher.launch("zip")
+        }
+        binding.vulkanDriverManage.setOnClickListener {
+            LocalVulkanDriverDialog(requireActivity()).show()
+        }
 
         val ignoreNotch = SwitchSettingsWrapper(
             context,

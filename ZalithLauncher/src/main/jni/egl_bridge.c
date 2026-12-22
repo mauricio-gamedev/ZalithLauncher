@@ -45,6 +45,61 @@
 EGLConfig config;
 struct PotatoBridge potatoBridge;
 
+typedef void (*PanVkVoidFunction)(void);
+typedef PanVkVoidFunction (*PanVkIcdGetInstanceProcAddr)(void* instance, const char* name);
+
+static void* panvkDriverHandle = NULL;
+static void* panvkLoaderHandle = NULL;
+static PanVkIcdGetInstanceProcAddr panvkIcdGetInstanceProcAddr = NULL;
+
+__attribute__((visibility("default"))) EXTERNAL_API PanVkVoidFunction vkGetInstanceProcAddr(void* instance, const char* name) {
+    if (panvkIcdGetInstanceProcAddr == NULL || name == NULL) return NULL;
+    return panvkIcdGetInstanceProcAddr(instance, name);
+}
+
+static void* loadPanVkIcd(const char* driverPath) {
+    if (panvkDriverHandle != NULL && panvkIcdGetInstanceProcAddr != NULL && panvkLoaderHandle != NULL) {
+        return panvkLoaderHandle;
+    }
+
+    void* driverHandle = dlopen(driverPath, RTLD_NOW | RTLD_LOCAL);
+    if (driverHandle == NULL) {
+        printf("PanVK: dlopen failed: %s\n", dlerror());
+        return NULL;
+    }
+
+    PanVkIcdGetInstanceProcAddr icdGipa =
+        (PanVkIcdGetInstanceProcAddr)dlsym(driverHandle, "vk_icdGetInstanceProcAddr");
+    if (icdGipa == NULL) {
+        printf("PanVK: vk_icdGetInstanceProcAddr is missing: %s\n", dlerror());
+        dlclose(driverHandle);
+        return NULL;
+    }
+    if (icdGipa(NULL, "vkCreateInstance") == NULL) {
+        printf("PanVK: ICD did not expose vkCreateInstance\n");
+        dlclose(driverHandle);
+        return NULL;
+    }
+
+    /*
+     * LWJGL loads the handle returned by getVulkanDriverHandle() and resolves
+     * vkGetInstanceProcAddr from that handle. This library exports a bridge
+     * that forwards the call to the imported ICD entry point above.
+     */
+    void* loaderHandle = dlopen("libpojavexec.so", RTLD_NOW | RTLD_LOCAL);
+    if (loaderHandle == NULL) {
+        printf("PanVK: could not open the ICD bridge library: %s\n", dlerror());
+        dlclose(driverHandle);
+        return NULL;
+    }
+
+    panvkDriverHandle = driverHandle;
+    panvkLoaderHandle = loaderHandle;
+    panvkIcdGetInstanceProcAddr = icdGipa;
+    printf("PanVK: custom ICD loaded from %s\n", driverPath);
+    return panvkLoaderHandle;
+}
+
 void* loadTurnipVulkan();
 void calculateFPS();
 
@@ -95,6 +150,16 @@ static void set_vulkan_ptr(void* ptr) {
 }
 
 void load_vulkan() {
+    const char* customDriverPath = getenv("POJAV_VULKAN_DRIVER_PATH");
+    if (customDriverPath != NULL && customDriverPath[0] != '\0') {
+        void* customLoader = loadPanVkIcd(customDriverPath);
+        if (customLoader != NULL) {
+            set_vulkan_ptr(customLoader);
+            return;
+        }
+        printf("PanVK: custom ICD failed to load; falling back to the system Vulkan path\n");
+    }
+
     const char* zinkPreferSystemDriver = getenv("POJAV_ZINK_PREFER_SYSTEM_DRIVER");
     int deviceApiLevel = android_get_device_api_level();
     if (zinkPreferSystemDriver == NULL && deviceApiLevel >= 28) {

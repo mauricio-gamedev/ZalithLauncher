@@ -416,6 +416,16 @@
     <string name="setting_renderer_local_manage">Manage Local Renderer Plugins</string>
     <string name="setting_renderer_local_delete">Are you sure you want to delete this renderer plugin? This action cannot be undone!</string>
     <string name="setting_driver_title">Vulkan Driver</string>
+    <string name="setting_vulkan_icd_title">Vulkan ICD</string>
+    <string name="setting_vulkan_icd_system">Android system Vulkan</string>
+    <string name="setting_vulkan_icd_import_title">Import Mali Vulkan Driver</string>
+    <string name="setting_vulkan_icd_import_desc">Import an Android ARM64 PanVK package (.adpkg.zip). It is experimental and only affects Vulkan Zink.</string>
+    <string name="setting_vulkan_icd_import_success">%1$s %2$s was imported and checksum-verified. Select it above and restart the launcher before testing.</string>
+    <string name="setting_vulkan_icd_manage">Manage Imported Vulkan Drivers</string>
+    <string name="setting_vulkan_icd_manage_desc">Imported drivers are stored privately inside the launcher. The Android system driver remains available as a fallback.</string>
+    <string name="setting_vulkan_icd_delete">Delete this imported Vulkan driver? If it is selected, the launcher will switch back to the Android system driver.</string>
+    <string name="setting_vulkan_icd_delete_failed">The imported Vulkan driver could not be deleted.</string>
+    <string name="setting_vulkan_icd_restart">Restart the launcher to unload the previous Vulkan driver from memory.</string>
     <string name="setting_ignore_notch_title">Fullscreen Mode</string>
     <string name="setting_ignore_notch_desc">Ignore the notch and extend the screen content to full screen for a more immersive experience</string>
     <string name="setting_launcher_ignore_notch_title">Fullscreen Mode (Non-Game)</string>

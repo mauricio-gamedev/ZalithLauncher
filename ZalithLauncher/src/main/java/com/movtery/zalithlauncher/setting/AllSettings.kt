@@ -20,6 +20,9 @@ class AllSettings {
         val driver = StringSettingUnit("driver", "Turnip")
 
         @JvmStatic
+        val vulkanIcd = StringSettingUnit("vulkanIcd", "system")
+
+        @JvmStatic
         val ignoreNotch = BooleanSettingUnit("ignoreNotch", true)
 
         @JvmStatic

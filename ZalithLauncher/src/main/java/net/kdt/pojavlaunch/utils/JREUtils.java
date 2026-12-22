@@ -23,7 +23,8 @@ import com.movtery.zalithlauncher.feature.customprofilepath.ProfilePathManager;
 import com.movtery.zalithlauncher.feature.log.Logging;
 import com.movtery.zalithlauncher.feature.version.Version;
 import com.movtery.zalithlauncher.feature.version.VersionInfo;
-import com.movtery.zalithlauncher.plugins.driver.DriverPluginManager;
+import com.movtery.zalithlauncher.plugins.driver.DriverPluginManager
+import com.movtery.zalithlauncher.plugins.vulkan.VulkanDriverManager;
 import com.movtery.zalithlauncher.plugins.renderer.RendererPluginManager;
 import com.movtery.zalithlauncher.plugins.renderer.RendererPlugin;
 import com.movtery.zalithlauncher.renderer.RendererInterface;
@@ -222,6 +223,17 @@ public final class JREUtils {
         envMap.put("AWTSTUB_WIDTH", Integer.toString(CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : CallbackBridge.physicalWidth));
         envMap.put("AWTSTUB_HEIGHT", Integer.toString(CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : CallbackBridge.physicalHeight));
         envMap.put("MOD_ANDROID_RUNTIME", PathManager.DIR_RUNTIME_MOD != null ? PathManager.DIR_RUNTIME_MOD.getAbsolutePath() : "");
+
+        if (Renderers.INSTANCE.isCurrentRendererValid()
+                && "vulkan_zink".equals(Renderers.INSTANCE.getCurrentRenderer().getRendererId())) {
+            String selectedVulkanIcd = AllSettings.getVulkanIcd().getValue();
+            String vulkanDriverPath = VulkanDriverManager.getSelectedDriverPath(
+                    PathManager.DIR_FILE, selectedVulkanIcd
+            );
+            if (vulkanDriverPath != null) {
+                envMap.put("POJAV_VULKAN_DRIVER_PATH", vulkanDriverPath);
+            }
+        }
 
         if (AllSettings.getDumpShaders().getValue())
             envMap.put("LIBGL_VGPU_DUMP", "1");

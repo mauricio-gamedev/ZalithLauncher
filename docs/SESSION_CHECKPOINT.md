@@ -1,48 +1,64 @@
-# S21 FE ARM64 Baseline — Session Checkpoint
+# S21 FE ARM64 + PanVK ICD — Session Checkpoint
 
 **Date:** 2026-12-22  
 **Repository:** mauricio-gamedev/ZalithLauncher  
 **Working branch:** work/s21fe-arm64-baseline  
 **Base branch:** main  
-**Base commit:** ed8a5c873b25f19d08aef5bdfc1084fd9aff836c  
-**Code commit before this checkpoint:** 8c58b4be417e54467679a82505702f263d1378a1
+**Base commit:** ed8a5c873b25f19d08aef5bdfc1084fd9aff836c
 
 ## Target device
 
 - Samsung Galaxy S21 FE 5G
 - Exynos 2100
-- Mali-G78 MP14
+- Mali-G78 MP14 (Valhall v9/JM)
 - ARM64 / arm64-v8a
 - 6 GB RAM
 
 ## Completed in this branch
 
-1. Audited the current Gradle/Android setup, Java runtime catalog, runtime selection path, native launcher, and renderer registry.
-2. Updated ZalithLauncher/build.gradle.kts so ABI-specific packaging filters Java 25 assets alongside Java 8, 17, and 21. Previously Java 25 was listed in Jre.kt and its assets existed, but it was absent from the ABI-pruning list.
-3. Updated .github/workflows/android.yml so fork/branch debug builds target ARM64 and fork pushes to main are eligible for the debug job. The upstream-only release job remains unchanged.
-4. Added .github/scripts/verify-s21fe-arm64-apk.sh, which checks the APK ABI, rejects non-ARM64 native libraries and runtime binpacks, and confirms universal + ARM64 binpacks for Java 8, 17, 21, and 25.
-5. Added AGENTS.md with the project scope and change guardrails.
+1. Added Java 25 to the ABI-specific JRE asset filtering, alongside Java 8, 17, and 21.
+2. Adapted fork CI so feature branches/fork pushes build an ARM64 debug APK.
+3. Added .github/scripts/verify-s21fe-arm64-apk.sh to validate ARM64-only packaging, Java 8/17/21/25 runtime payloads, and the native vkGetInstanceProcAddr bridge export.
+4. Added AGENTS.md with project scope and guardrails.
+5. Added an opt-in PanVK Android ARM64 ICD import manager, package validator, video-settings selector/import/manage UI, and private driver storage.
+6. Added the LWJGL Vulkan function-address bridge from vkGetInstanceProcAddr to PanVK's vk_icdGetInstanceProcAddr.
+7. Added unit tests for package metadata, ABI/backend/kernel/API rejection, checksum mismatch, ZIP path validation, and ELF architecture.
+8. Added CI steps to run testDebugUnitTest.
 
-## Validation status
+## PanVK package facts used for implementation
 
-- Repository diff verified: 3 implementation/configuration files changed before this checkpoint.
-- The APK verification script passed bash -n syntax validation.
-- No Gradle build has been executed yet.
-- No GitHub Actions run is available yet. GitHub documents that workflows in forked repositories do not run until Actions is enabled in the fork's Actions tab.
-- No changes have been made to Java launch behavior, RAM defaults, JVM flags, renderer defaults, CPU affinity, resolution, or thermal policy.
-- No validation has been performed on the physical S21 FE yet.
+- Reference package: panvk-kbase-v26.3.1 from zenithblue-oss/panvk-kbase-android.
+- Android ARM64 library: libvulkan_panfrost.so.
+- Package metadata: abi=android-aarch64-bionic, backend=panvk-kbase, kernelInterface=mali_kbase.
+- The current .adpkg.zip package generator sets minApi=35 until an API 29 rebuild is proven. The importer reads the actual metadata value and compares it against Build.VERSION.SDK_INT; it does not hardcode API 35.
+- PanVK is experimental. Upstream reports Mali-G78 testing on Pixel 6/6a, but this is not S21 FE validation.
 
-## Open audit points
+## Validation status — be precise
 
-- Jre.kt catalogs Java 8, 17, 21, and 25; LaunchGame.kt selects an installed runtime based on the Minecraft version's required Java major.
-- JREUtils.checkAndUsedJSPH() selects libjsph21 for Java versions other than 17 when the runtime major is above 11. Verify this behavior for Java 25 before changing it.
-- The renderer registry includes GL4ES, Vulkan Zink, VirGL, Freedreno, and Panfrost. The current compatibility filter checks Vulkan/Zink availability but does not visibly filter Freedreno by GPU vendor. Confirm actual device behavior before changing renderer discovery.
-- bigCoreAffinity is an experimental setting and remains disabled by default. No affinity or scheduling changes are authorized by this checkpoint.
+- Source changes have been committed to this feature branch, not main.
+- Unit tests have been authored but have not been executed.
+- No Android Gradle build has been executed.
+- No GitHub Actions run has been observed.
+- No PanVK ICD has been installed or run on the physical S21 FE.
+- No FPS, frame pacing, memory, temperature, Vulkan feature, device-create, or swapchain benchmark has been recorded on the target device.
+- The APK verifier has not yet run against a built APK.
+- The native bridge is a source-level integration. The APK export check, LWJGL function lookup, Vulkan instance/device creation, and presentation still require CI and physical-device verification.
+
+## Guardrails
+
+- The Android system Vulkan ICD remains the default.
+- PanVK is opt-in and only passed for Vulkan Zink.
+- The legacy FCL Turnip selector remains independent and untouched.
+- Do not enable Turnip/Freedreno for the Mali GPU.
+- Do not claim PanVK is a faster renderer before testing actual Minecraft workloads on the S21 FE.
+- Do not change JVM flags, RAM defaults, renderer defaults, resolution, refresh policy, or thermal behavior as part of this driver-import milestone.
 
 ## Next steps
 
-1. In the repository's Actions tab, enable workflows for this fork (GitHub's fork safety behavior blocks workflow execution until explicitly enabled).
-2. Run the ARM64 Android CI build and inspect the APK verification output.
-3. Install the debug APK on the physical S21 FE and establish a clean baseline with the existing default renderer and the Java runtime selected for each target Minecraft version.
-4. Collect launcher logs, FPS/frame pacing, memory use, and temperature under repeatable test conditions before changing runtime or renderer behavior.
-5. Implement one measured optimization at a time, keeping each change isolated and reversible.
+1. Enable GitHub Actions for the fork in the repository Actions tab if workflows are still disabled.
+2. Run the ARM64 debug CI, unit tests, APK ABI/runtime verifier, and native bridge symbol check.
+3. Install the debug APK on the physical S21 FE.
+4. First test a normal Minecraft launch with system Vulkan and the existing GL4ES baseline.
+5. Then import the PanVK .adpkg.zip, explicitly select PanVK, select Vulkan Zink, restart the launcher, and test Vulkan device creation plus an actual Minecraft workload.
+6. If PanVK fails any load/device/swapchain stage, return the ICD selection to system and preserve the failure log.
+7. Only after repeatable success should PanVK performance and stability be compared with the existing renderer path.

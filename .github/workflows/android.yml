@@ -41,6 +41,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Run unit tests
+        run: ./gradlew ZalithLauncher:testDebugUnitTest --no-daemon
+
       - name: Build JRE JAR files
         run: |
           chmod +x gradlew
@@ -78,6 +81,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Run unit tests
+        run: ./gradlew ZalithLauncher:testDebugUnitTest --no-daemon
 
       - name: Build JRE JAR files
         run: |
